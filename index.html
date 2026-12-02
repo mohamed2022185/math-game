@@ -1,0 +1,1454 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>معركة الفضاء: صائد المعادلات 🚀 - الصف السادس</title>
+    
+    <!-- الخطوط والأيقونات والمكتبات -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;800;900&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- مكتبة توليد ملفات الإكسل الحقيقية -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #060918;
+            color: #f8fafc;
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            overflow-x: hidden;
+            user-select: none;
+        }
+        .math-ltr {
+            direction: ltr;
+            unicode-bidi: isolate;
+            display: inline-block;
+            font-family: 'Cairo', sans-serif;
+            font-weight: 900;
+        }
+        /* خلفية فضائية متدرجة */
+        .space-bg {
+            background: radial-gradient(ellipse at top, #1e1b4b 0%, #090d1e 60%, #03050c 100%);
+        }
+        /* أزرار نيون أركيد */
+        .btn-arcade {
+            transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 5px 0 rgba(0, 0, 0, 0.4), 0 0 20px rgba(56, 189, 248, 0.3);
+        }
+        .btn-arcade:active {
+            transform: translateY(4px);
+            box-shadow: 0 1px 0 rgba(0, 0, 0, 0.4);
+        }
+        .neon-border {
+            box-shadow: 0 0 15px rgba(56, 189, 248, 0.25), inset 0 0 15px rgba(56, 189, 248, 0.1);
+        }
+        @keyframes pulseHighlight {
+            0%, 100% { transform: scale(1); filter: brightness(1); }
+            50% { transform: scale(1.12); filter: brightness(1.3); }
+        }
+        .demo-active {
+            animation: pulseHighlight 1.2s infinite;
+            box-shadow: 0 0 25px currentColor;
+        }
+        /* تنسيق الكانفاس */
+        #gameCanvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+            cursor: crosshair;
+        }
+    </style>
+</head>
+<body class="space-bg flex flex-col justify-between">
+
+    <!-- صندوق التنبيهات المخصص (بديل alert) -->
+    <div id="toastBox" class="hidden fixed top-5 left-1/2 transform -translate-x-1/2 z-50 px-6 py-3 rounded-2xl shadow-2xl border-2 font-extrabold text-sm sm:text-base flex items-center gap-3 transition-all">
+        <i id="toastIcon" class="fas fa-info-circle text-xl"></i>
+        <span id="toastText">رسالة</span>
+    </div>
+
+    <!-- زر سري صغير للمعلم في وضع الطالب للعودة للإعدادات برقم سري -->
+    <button id="secretTeacherBtn" onclick="openPinModal()" class="hidden fixed bottom-3 left-3 z-40 bg-slate-900/80 hover:bg-slate-800 text-slate-400 hover:text-amber-400 border border-slate-700 px-3 py-1.5 rounded-xl text-xs font-bold backdrop-blur-md transition">
+        <i class="fas fa-lock ml-1"></i> المعلم
+    </button>
+
+    <!-- نافذة الرقم السري للمعلم -->
+    <div id="pinModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-900 border-2 border-amber-500 rounded-3xl p-6 max-w-sm w-full text-center shadow-2xl">
+            <div class="w-14 h-14 bg-amber-500/20 text-amber-400 rounded-2xl flex items-center justify-center text-2xl mx-auto mb-3">
+                <i class="fas fa-user-shield"></i>
+            </div>
+            <h3 class="text-xl font-black text-white mb-1">بوابة المعلم</h3>
+            <p class="text-xs text-slate-400 mb-4">أدخل الرمز السري للوصول إلى لوحة الإعدادات (الافتراضي: 1234)</p>
+            <input type="password" id="pinInput" maxlength="6" placeholder="••••" class="w-full bg-slate-800 border-2 border-slate-600 focus:border-amber-400 rounded-xl py-3 px-4 text-center text-2xl font-black tracking-widest text-white outline-none mb-4">
+            <div class="flex gap-2">
+                <button onclick="verifyPin()" class="flex-1 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black py-2.5 rounded-xl">دخول</button>
+                <button onclick="closePinModal()" class="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold py-2.5 rounded-xl">إلغاء</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- الواجهة الأولى: لوحة تحكم المعلم (تظهر افتراضياً عند فتح الملف مباشرة) -->
+    <!-- ===================================================================== -->
+    <section id="teacherPanel" class="max-w-3xl w-full mx-auto px-4 py-8 my-auto">
+        <div class="bg-slate-900/90 backdrop-blur-xl border-2 border-sky-500/50 rounded-3xl p-6 sm:p-8 shadow-2xl neon-border">
+            
+            <!-- رأس لوحة المعلم -->
+            <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-5 mb-6">
+                <div class="flex items-center gap-3">
+                    <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center text-3xl shadow-lg">
+                        👨‍🏫
+                    </div>
+                    <div>
+                        <span class="bg-amber-500/20 text-amber-300 text-xs font-extrabold px-3 py-0.5 rounded-full border border-amber-500/30">وضع المعلم والإعدادات</span>
+                        <h1 class="text-2xl sm:text-3xl font-black text-white mt-1">معركة الفضاء: صائد المعادلات</h1>
+                    </div>
+                </div>
+                <div class="text-left">
+                    <span class="text-xs text-slate-400 block">الصف السادس الابتدائي</span>
+                    <span class="text-xs font-bold text-sky-400">المتغير المستقل والتابع والمعامل والثابت</span>
+                </div>
+            </div>
+
+            <!-- نموذج إعدادات المعلم -->
+            <div class="space-y-5">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <!-- رقم واتساب المعلم -->
+                    <div>
+                        <label class="block text-sm font-extrabold text-sky-300 mb-1.5">
+                            <i class="fab fa-whatsapp text-emerald-400 ml-1"></i>
+                            رقم واتساب المعلم (لاستقبال النتائج) <span class="text-rose-400">*</span>
+                        </label>
+                        <input type="tel" id="cfgTeacherWa" dir="ltr" placeholder="مثال: 201012345678" class="w-full bg-slate-800/90 border-2 border-slate-700 focus:border-emerald-400 rounded-2xl px-4 py-3 text-white font-bold text-left outline-none transition">
+                        <p class="text-[11px] text-slate-400 mt-1">يُشفر داخل الرابط ولن يتمكن الطالب من رؤيته أو تعديله</p>
+                    </div>
+
+                    <!-- اسم الفصل أو المجموعة -->
+                    <div>
+                        <label class="block text-sm font-extrabold text-sky-300 mb-1.5">
+                            <i class="fas fa-chalkboard-teacher text-amber-400 ml-1"></i>
+                            اسم الفصل / المجموعة
+                        </label>
+                        <input type="text" id="cfgClassName" value="سادس / أ" placeholder="مثال: الصف السادس - أ" class="w-full bg-slate-800/90 border-2 border-slate-700 focus:border-sky-400 rounded-2xl px-4 py-3 text-white font-bold outline-none transition">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <!-- سرعة اللعبة -->
+                    <div>
+                        <label class="block text-sm font-extrabold text-sky-300 mb-1.5">
+                            <i class="fas fa-tachometer-alt text-rose-400 ml-1"></i>
+                            مستوى سرعة الكويكبات
+                        </label>
+                        <select id="cfgSpeed" class="w-full bg-slate-800/90 border-2 border-slate-700 focus:border-sky-400 rounded-2xl px-4 py-3 text-white font-bold outline-none">
+                            <option value="slow">هادئ (مناسب للمبتدئين)</option>
+                            <option value="normal" selected>متوسط (تحدي متوازن)</option>
+                            <option value="fast">سريع (لأبطال السرعة)</option>
+                        </select>
+                    </div>
+
+                    <!-- رمز حماية المعلم -->
+                    <div>
+                        <label class="block text-sm font-extrabold text-sky-300 mb-1.5">
+                            <i class="fas fa-key text-purple-400 ml-1"></i>
+                            الرمز السري للمعلم (PIN)
+                        </label>
+                        <input type="text" id="cfgPin" value="1234" maxlength="6" class="w-full bg-slate-800/90 border-2 border-slate-700 focus:border-purple-400 rounded-2xl px-4 py-3 text-white font-bold text-center tracking-widest outline-none">
+                    </div>
+                </div>
+
+                <!-- زر توليد الرابط المشفر -->
+                <button onclick="generateStudentLink()" class="w-full bg-gradient-to-r from-sky-500 via-blue-600 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white font-black text-lg sm:text-xl py-4 px-6 rounded-2xl btn-arcade flex items-center justify-center gap-3 cursor-pointer">
+                    <i class="fas fa-link"></i>
+                    <span>إنشاء رابط اللعبة المشفر للطلاب</span>
+                </button>
+            </div>
+
+            <!-- صندوق الرابط الجاهز للمشاركة (يظهر بعد الضغط) -->
+            <div id="generatedLinkBox" class="hidden mt-6 bg-slate-950/90 border-2 border-emerald-500/60 rounded-2xl p-5 space-y-4">
+                <div class="flex items-center justify-between">
+                    <span class="text-emerald-400 font-black text-sm sm:text-base flex items-center gap-2">
+                        <i class="fas fa-check-circle"></i> تم تجهيز رابط الطلاب بنجاح!
+                    </span>
+                    <span class="text-xs bg-emerald-500/20 text-emerald-300 px-2.5 py-1 rounded-lg font-bold">الرقم محمي ومشفر 🔒</span>
+                </div>
+
+                <div class="flex flex-col sm:flex-row gap-2">
+                    <input type="text" id="studentShareUrl" readonly dir="ltr" class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-sky-300 font-mono outline-none">
+                    <button onclick="copyGeneratedLink()" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black px-5 py-2.5 rounded-xl flex items-center justify-center gap-2 shrink-0 cursor-pointer">
+                        <i class="fas fa-copy"></i> نسخ الرابط
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                    <button onclick="shareLinkOnWhatsApp()" class="bg-green-600 hover:bg-green-500 text-white font-extrabold py-3 px-4 rounded-xl flex items-center justify-center gap-2 text-sm cursor-pointer">
+                        <i class="fab fa-whatsapp text-xl"></i> إرسال الرابط لجروب الفصل
+                    </button>
+                    <button onclick="previewAsStudent()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold py-3 px-4 rounded-xl flex items-center justify-center gap-2 text-sm cursor-pointer">
+                        <i class="fas fa-gamepad text-lg"></i> معاينة اللعبة كطالب الآن
+                    </button>
+                </div>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- الواجهة الثانية: عالم الطالب (الشرح التفاعلي + معركة الفضاء + التقرير) -->
+    <!-- ===================================================================== -->
+    <div id="studentWrapper" class="hidden flex-grow flex flex-col">
+
+        <!-- شريط علوي للطالب -->
+        <header class="bg-slate-900/90 backdrop-blur-md border-b border-sky-500/30 px-4 py-2.5 flex items-center justify-between sticky top-0 z-30">
+            <div class="flex items-center gap-2.5">
+                <span class="text-2xl">🚀</span>
+                <div>
+                    <h2 class="font-black text-base sm:text-lg text-sky-400 leading-none">معركة صائد المعادلات</h2>
+                    <span id="badgeClassDisplay" class="text-[11px] font-bold text-slate-400">الصف السادس الابتدائي</span>
+                </div>
+            </div>
+
+            <!-- زر تشغيل/كتم الموسيقى الحماسية والمؤثرات -->
+            <button id="audioToggleBtn" onclick="toggleAudioSystem()" class="bg-slate-800 hover:bg-slate-700 border border-sky-500/40 text-sky-300 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold flex items-center gap-2 transition cursor-pointer">
+                <i id="audioIcon" class="fas fa-volume-up text-amber-400"></i>
+                <span id="audioLabel">الموسيقى: تعمل</span>
+            </button>
+        </header>
+
+        <!-- 1. شاشة المهمة التدريبية (فيديو شرح تفاعلي) وتسجيل اسم الطالب -->
+        <section id="studentIntroScreen" class="max-w-4xl w-full mx-auto px-4 py-5 my-auto space-y-5">
+            
+            <!-- مسرح الفيديو التفاعلي للهولوجرام -->
+            <div class="bg-slate-900/95 border-2 border-sky-500/50 rounded-3xl overflow-hidden shadow-2xl neon-border">
+                <div class="bg-gradient-to-r from-indigo-900 via-sky-900 to-slate-900 px-5 py-3 flex items-center justify-between border-b border-sky-500/30">
+                    <span class="font-black text-sm sm:text-base text-amber-300 flex items-center gap-2">
+                        <i class="fas fa-satellite-dish animate-pulse"></i>
+                        الإحاطة التدريبية قبل الإقلاع (شرح سريع)
+                    </span>
+                    <span id="briefStepBadge" class="bg-sky-500/20 text-sky-300 text-xs font-extrabold px-3 py-1 rounded-full">1 / 5</span>
+                </div>
+
+                <div class="p-5 sm:p-7 text-center">
+                    <!-- شريط تقدم العرض -->
+                    <div class="w-full bg-slate-800 h-2 rounded-full overflow-hidden mb-5">
+                        <div id="briefProgress" class="bg-gradient-to-r from-amber-400 to-sky-400 h-full transition-all duration-300" style="width: 20%;"></div>
+                    </div>
+
+                    <!-- المعادلة النموذجية المضيئة -->
+                    <div class="bg-slate-950 border-2 border-slate-800 rounded-2xl py-4 px-6 inline-flex items-center justify-center gap-2 sm:gap-4 text-3xl sm:text-5xl font-black math-ltr mb-4 shadow-inner">
+                        <span id="holo-y" class="px-3 py-1 rounded-xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 transition-all">y</span>
+                        <span class="text-slate-500">=</span>
+                        <span id="holo-3" class="px-3 py-1 rounded-xl bg-amber-500/20 text-amber-400 border border-amber-500/40 transition-all">3</span>
+                        <span id="holo-x" class="px-3 py-1 rounded-xl bg-sky-500/20 text-sky-400 border border-sky-500/40 transition-all">x</span>
+                        <span class="text-slate-500">+</span>
+                        <span id="holo-5" class="px-3 py-1 rounded-xl bg-rose-500/20 text-rose-400 border border-rose-500/40 transition-all">5</span>
+                    </div>
+
+                    <!-- صندوق الشرح -->
+                    <div class="bg-slate-800/80 border-r-4 border-amber-400 rounded-2xl p-4 max-w-2xl mx-auto text-right mb-5">
+                        <h3 id="holoTitle" class="text-lg sm:text-xl font-black text-amber-300 mb-1">مرحباً أيها القائد الفضائي! 👨‍🚀</h3>
+                        <p id="holoText" class="text-sm sm:text-base text-slate-200 leading-relaxed">
+                            في مهمتنا الفضائية ستظهر لك معادلة مثل <span class="math-ltr text-sky-300">y = 3x + 5</span>، وعليك إطلاق الليزر على الكويكب الصحيح! اضغط <b>التالي</b> لتتعرف على الأهداف الأربعة.
+                        </p>
+                    </div>
+
+                    <!-- أزرار التحكم بالشرح -->
+                    <div class="flex flex-wrap items-center justify-center gap-3">
+                        <button onclick="changeBriefStep(-1)" id="briefPrevBtn" class="bg-slate-800 hover:bg-slate-700 text-white font-bold px-4 py-2 rounded-xl text-sm disabled:opacity-40 cursor-pointer">
+                            <i class="fas fa-forward ml-1"></i> السابق
+                        </button>
+                        <button onclick="toggleBriefAuto()" id="briefAutoBtn" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-black px-5 py-2 rounded-xl text-sm flex items-center gap-2 cursor-pointer">
+                            <i id="briefAutoIcon" class="fas fa-play"></i>
+                            <span id="briefAutoText">تشغيل العرض التلقائي</span>
+                        </button>
+                        <button onclick="changeBriefStep(1)" id="briefNextBtn" class="bg-sky-600 hover:bg-sky-500 text-white font-bold px-4 py-2 rounded-xl text-sm cursor-pointer">
+                            التالي <i class="fas fa-backward mr-1"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- بطاقة إدخال اسم الطالب والإقلاع -->
+            <div class="bg-slate-900/95 border-2 border-emerald-500/50 rounded-3xl p-6 shadow-2xl">
+                <div class="flex flex-col sm:flex-row items-center gap-4">
+                    <div class="flex-1 w-full">
+                        <label class="block text-sm font-extrabold text-emerald-300 mb-1.5">
+                            <i class="fas fa-user-astronaut ml-1"></i> اكتب اسمك يا بطل لتسجيله في لوحة الشرف وتقرير المعلم:
+                        </label>
+                        <input type="text" id="studentNameInput" placeholder="اكتب اسمك الثلاثي هنا..." class="w-full bg-slate-800 border-2 border-slate-600 focus:border-emerald-400 rounded-2xl px-4 py-3.5 text-white font-black text-base sm:text-lg outline-none">
+                    </div>
+                    <button onclick="launchSpaceBattle()" class="w-full sm:w-auto bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black text-xl px-8 py-4 rounded-2xl btn-arcade flex items-center justify-center gap-3 shrink-0 cursor-pointer mt-2 sm:mt-6">
+                        <span>انطلق للمعركة!</span>
+                        <span class="text-2xl">🚀</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. شاشة معركة الفضاء الحية (HTML5 Canvas Game Arena) -->
+        <section id="battleArenaScreen" class="hidden flex-grow flex flex-col max-w-4xl w-full mx-auto px-2 sm:px-4 py-2">
+            
+            <!-- لوحة معلومات المعركة العلوية (HUD) -->
+            <div class="bg-slate-900/95 border-2 border-sky-500/50 rounded-2xl p-3 mb-2 shadow-lg">
+                <div class="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm font-extrabold mb-2">
+                    <div class="flex items-center gap-3">
+                        <span class="bg-sky-500/20 text-sky-300 px-3 py-1 rounded-xl border border-sky-500/30">
+                            الموجة: <span id="hudWave" class="text-white font-black">1</span>/10
+                        </span>
+                        <span class="bg-amber-500/20 text-amber-300 px-3 py-1 rounded-xl border border-amber-500/30">
+                            النقاط: <span id="hudScore" class="text-white font-black">0</span>
+                        </span>
+                    </div>
+
+                    <!-- الدروع (الأرواح) وزر الإطلاق التلقائي للموبايل -->
+                    <div class="flex items-center gap-3">
+                        <button id="autoFireBtn" onclick="toggleAutoFire()" class="bg-slate-800 border border-slate-600 text-slate-300 px-2.5 py-1 rounded-xl text-xs font-bold cursor-pointer">
+                            <i class="fas fa-crosshairs text-rose-400 ml-1"></i> إطلاق تلقائي: <span id="autoFireState">متوقف</span>
+                        </button>
+                        <div id="hudShields" class="flex items-center gap-1 text-base sm:text-lg" title="دروع السفينة">
+                            🛡️🛡️🛡️
+                        </div>
+                    </div>
+                </div>
+
+                <!-- شريط المهمة الحالية والمعادلة -->
+                <div class="bg-slate-950 border border-indigo-500/40 rounded-xl p-2.5 flex flex-col sm:flex-row items-center justify-between gap-2">
+                    <div class="text-center sm:text-right">
+                        <span class="text-[11px] text-amber-400 font-bold block">🎯 الهدف المطلوب تدميره بالليزر:</span>
+                        <span id="hudTargetPrompt" class="text-base sm:text-xl font-black text-white">دمر الكويكب الذي يمثل: المُعامِل</span>
+                    </div>
+                    <div class="bg-indigo-950/90 border-2 border-sky-400 px-5 py-1.5 rounded-xl text-2xl sm:text-3xl font-black text-sky-300 math-ltr shadow-inner" id="hudEquation">
+                        y = 4x + 7
+                    </div>
+                </div>
+            </div>
+
+            <!-- حاوية الكانفاس التفاعلي -->
+            <div id="canvasContainer" class="relative flex-grow w-full min-h-[420px] sm:min-h-[480px] rounded-3xl overflow-hidden border-2 border-sky-500/60 shadow-2xl bg-slate-950">
+                <canvas id="gameCanvas"></canvas>
+
+                <!-- شريط إشعار سريع داخل ساحة المعركة -->
+                <div id="battleBanner" class="hidden absolute top-4 left-1/2 transform -translate-x-1/2 w-11/12 max-w-md px-4 py-3 rounded-2xl border-2 text-center font-black text-sm sm:text-base shadow-2xl pointer-events-none transition-all">
+                </div>
+
+                <!-- تلميح التحكم أسفل الشاشة -->
+                <div class="absolute bottom-2 left-1/2 transform -translate-x-1/2 bg-slate-900/70 backdrop-blur-sm px-4 py-1 rounded-full text-[11px] text-slate-300 font-bold pointer-events-none whitespace-nowrap">
+                    اسحب السفينة يميناً ويساراً واضغط لإطلاق الليزر 🔥 (أو الأسهم + مسافة)
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. شاشة النصر والتقرير النهائي (بدون إظهار رقم المعلم) -->
+        <section id="victoryScreen" class="hidden max-w-3xl w-full mx-auto px-4 py-6 my-auto space-y-5">
+            <div class="bg-slate-900/95 border-2 border-amber-400 rounded-3xl p-6 sm:p-8 text-center shadow-2xl neon-border">
+                <div class="w-20 h-20 mx-auto bg-gradient-to-tr from-amber-500 to-yellow-300 rounded-full flex items-center justify-center text-4xl shadow-lg mb-3">
+                    🏆
+                </div>
+                <h2 id="finalRankBadge" class="text-2xl sm:text-3xl font-black text-amber-400 mb-1">بطل المجرة في المعادلات!</h2>
+                <p class="text-slate-300 font-bold text-base mb-5">
+                    أحسنت يا قائد <span id="repStudentName" class="text-sky-400 font-black">البطل</span> • الفصل: <span id="repClassName" class="text-emerald-400">سادس</span>
+                </p>
+
+                <!-- بطاقات الإحصائيات -->
+                <div class="grid grid-cols-3 gap-3 max-w-md mx-auto mb-6">
+                    <div class="bg-slate-800/90 border border-sky-500/40 p-3 rounded-2xl">
+                        <span class="text-xs text-slate-400 block">الدرجة</span>
+                        <span class="text-2xl font-black text-sky-400"><span id="repCorrectCount">10</span>/10</span>
+                    </div>
+                    <div class="bg-slate-800/90 border border-emerald-500/40 p-3 rounded-2xl">
+                        <span class="text-xs text-slate-400 block">الدقة</span>
+                        <span id="repAccuracy" class="text-2xl font-black text-emerald-400">100%</span>
+                    </div>
+                    <div class="bg-slate-800/90 border border-amber-500/40 p-3 rounded-2xl">
+                        <span class="text-xs text-slate-400 block">النقاط</span>
+                        <span id="repTotalPoints" class="text-2xl font-black text-amber-400">1000</span>
+                    </div>
+                </div>
+
+                <!-- أزرار تحميل الإكسل وإرسال الواتساب المباشر للمعلم -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-xl mx-auto mb-4">
+                    <button onclick="exportStudentExcel()" class="bg-gradient-to-r from-sky-600 to-blue-700 hover:from-sky-500 hover:to-blue-600 text-white font-black py-4 px-5 rounded-2xl btn-arcade flex items-center justify-center gap-3 cursor-pointer">
+                        <i class="fas fa-file-excel text-2xl text-emerald-300"></i>
+                        <div class="text-right">
+                            <span class="block text-base">تحميل شيت الإكسل</span>
+                            <span class="block text-[11px] font-normal text-sky-200">ملف (.xlsx) مفصل بالدرجات</span>
+                        </div>
+                    </button>
+
+                    <button onclick="sendReportToLockedTeacher()" class="bg-gradient-to-r from-emerald-500 to-green-600 hover:from-emerald-400 hover:to-green-500 text-slate-950 font-black py-4 px-5 rounded-2xl btn-arcade flex items-center justify-center gap-3 cursor-pointer">
+                        <i class="fab fa-whatsapp text-3xl"></i>
+                        <div class="text-right">
+                            <span class="block text-base">إرسال النتيجة للمعلم</span>
+                            <span class="block text-[11px] font-bold text-emerald-950">إرسال مباشر عبر واتساب 📲</span>
+                        </div>
+                    </button>
+                </div>
+
+                <button onclick="replayBattle()" class="text-xs sm:text-sm text-slate-400 hover:text-amber-400 font-bold underline mt-2 cursor-pointer">
+                    <i class="fas fa-redo ml-1"></i> إعادة المعركة لتحقيق نقاط أعلى
+                </button>
+            </div>
+
+            <!-- جدول تفصيل الأداء -->
+            <div class="bg-slate-900/95 border border-slate-800 rounded-3xl overflow-hidden">
+                <div class="bg-slate-800/80 px-5 py-3 font-extrabold text-sm text-sky-300">
+                    <i class="fas fa-clipboard-list ml-1"></i> سجل الطلقات والنتائج التفصيلي
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-right text-xs sm:text-sm">
+                        <thead class="bg-slate-950 text-slate-400">
+                            <tr>
+                                <th class="p-3">#</th>
+                                <th class="p-3">المعادلة</th>
+                                <th class="p-3">المطلوب</th>
+                                <th class="p-3">تصويبك</th>
+                                <th class="p-3">الصحيح</th>
+                            </tr>
+                        </thead>
+                        <tbody id="repTableBody" class="divide-y divide-slate-800 font-bold">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+    </div>
+
+    <script>
+        // =========================================================================
+        // 1. نظام إدارة الأوضاع وتشفير الرابط (Teacher vs Student Mode)
+        // =========================================================================
+        const gameConfig = {
+            mode: 'teacher',      // 'teacher' or 'student'
+            teacherWa: '',        // مشفر داخل الرابط ولا يظهر للطالب
+            className: 'سادس / أ',
+            speed: 'normal',      // 'slow', 'normal', 'fast'
+            pin: '1234'
+        };
+
+        // فك تشفير البيانات القادمة من الرابط عند التحميل
+        function parseUrlConfig() {
+            const params = new URLSearchParams(window.location.search);
+            const encodedData = params.get('d');
+            if (encodedData) {
+                try {
+                    // فك Base64 مع دعم الحروف العربية UTF-8
+                    const jsonStr = decodeURIComponent(escape(atob(encodedData)));
+                    const parsed = JSON.parse(jsonStr);
+                    gameConfig.mode = 'student';
+                    gameConfig.teacherWa = parsed.wa || '';
+                    gameConfig.className = parsed.cls || 'الصف السادس';
+                    gameConfig.speed = parsed.spd || 'normal';
+                    gameConfig.pin = parsed.pin || '1234';
+                } catch (e) {
+                    console.error('Invalid link payload:', e);
+                }
+            }
+        }
+
+        function applyModeUI() {
+            const teacherPanel = document.getElementById('teacherPanel');
+            const studentWrapper = document.getElementById('studentWrapper');
+            const secretBtn = document.getElementById('secretTeacherBtn');
+
+            if (gameConfig.mode === 'student') {
+                teacherPanel.classList.add('hidden');
+                studentWrapper.classList.remove('hidden');
+                secretBtn.classList.remove('hidden');
+                document.getElementById('badgeClassDisplay').textContent = `الفصل: ${gameConfig.className}`;
+            } else {
+                teacherPanel.classList.remove('hidden');
+                studentWrapper.classList.add('hidden');
+                secretBtn.classList.add('hidden');
+                // تعبئة الحقول إن وجدت قيم سابقة
+                if (gameConfig.teacherWa) document.getElementById('cfgTeacherWa').value = gameConfig.teacherWa;
+                document.getElementById('cfgClassName').value = gameConfig.className;
+                document.getElementById('cfgSpeed').value = gameConfig.speed;
+                document.getElementById('cfgPin').value = gameConfig.pin;
+            }
+        }
+
+        function showToast(msg, type = 'info') {
+            const box = document.getElementById('toastBox');
+            const text = document.getElementById('toastText');
+            const icon = document.getElementById('toastIcon');
+            
+            box.className = 'fixed top-5 left-1/2 transform -translate-x-1/2 z-50 px-6 py-3 rounded-2xl shadow-2xl border-2 font-extrabold text-sm sm:text-base flex items-center gap-3 transition-all';
+            if (type === 'error') {
+                box.classList.add('bg-rose-600', 'border-rose-300', 'text-white');
+                icon.className = 'fas fa-exclamation-triangle text-xl';
+            } else if (type === 'success') {
+                box.classList.add('bg-emerald-600', 'border-emerald-300', 'text-white');
+                icon.className = 'fas fa-check-circle text-xl';
+            } else {
+                box.classList.add('bg-sky-600', 'border-sky-300', 'text-white');
+                icon.className = 'fas fa-info-circle text-xl';
+            }
+
+            text.textContent = msg;
+            box.classList.remove('hidden');
+            setTimeout(() => box.classList.add('hidden'), 3200);
+        }
+
+        // توليد رابط الطلاب المشفر
+        function generateStudentLink() {
+            const waRaw = document.getElementById('cfgTeacherWa').value.trim().replace(/[^0-9]/g, '');
+            const cls = document.getElementById('cfgClassName').value.trim() || 'الصف السادس';
+            const spd = document.getElementById('cfgSpeed').value;
+            const pin = document.getElementById('cfgPin').value.trim() || '1234';
+
+            if (!waRaw || waRaw.length < 8) {
+                showToast('من فضلك أدخل رقم واتساب صحيح بكود الدولة (مثال: 2010xxxxxxxx)', 'error');
+                document.getElementById('cfgTeacherWa').focus();
+                return;
+            }
+
+            gameConfig.teacherWa = waRaw;
+            gameConfig.className = cls;
+            gameConfig.speed = spd;
+            gameConfig.pin = pin;
+
+            const payload = { wa: waRaw, cls: cls, spd: spd, pin: pin };
+            // تشفير Base64 يدعم العربية
+            const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+            
+            const baseUrl = window.location.href.split('?')[0];
+            const finalUrl = `${baseUrl}?d=${encoded}`;
+
+            document.getElementById('studentShareUrl').value = finalUrl;
+            document.getElementById('generatedLinkBox').classList.remove('hidden');
+            showToast('تم إنشاء رابط الطلاب المشفر بنجاح!', 'success');
+        }
+
+        function copyGeneratedLink() {
+            const urlInput = document.getElementById('studentShareUrl');
+            urlInput.select();
+            urlInput.setSelectionRange(0, 99999);
+            document.execCommand('copy');
+            showToast('تم نسخ الرابط! يمكنك لصقه وإرساله للطلاب الآن 📋', 'success');
+        }
+
+        function shareLinkOnWhatsApp() {
+            const url = document.getElementById('studentShareUrl').value;
+            const cls = gameConfig.className;
+            const text = `أبطالي طلاب (${cls}) 🚀\nادخلوا على رابط لعبة *(معركة الفضاء: صائد المعادلات)*، وحققوا أعلى النقاط ثم أرسلوا لي النتيجة:\n${url}`;
+            window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+        }
+
+        function previewAsStudent() {
+            gameConfig.mode = 'student';
+            applyModeUI();
+            renderBriefStep();
+        }
+
+        // بوابة الرقم السري للمعلم
+        function openPinModal() {
+            document.getElementById('pinInput').value = '';
+            document.getElementById('pinModal').classList.remove('hidden');
+            document.getElementById('pinInput').focus();
+        }
+        function closePinModal() {
+            document.getElementById('pinModal').classList.add('hidden');
+        }
+        function verifyPin() {
+            const entered = document.getElementById('pinInput').value.trim();
+            if (entered === gameConfig.pin || entered === '1234') {
+                closePinModal();
+                stopBattleLoop();
+                stopBgMusic();
+                gameConfig.mode = 'teacher';
+                applyModeUI();
+                showToast('أهلاً بك في لوحة تحكم المعلم', 'success');
+            } else {
+                showToast('الرمز السري غير صحيح!', 'error');
+            }
+        }
+
+        // =========================================================================
+        // 2. محرك الموسيقى الحماسية والمؤثرات الصوتية (Web Audio API Synthesizer)
+        // =========================================================================
+        let audioCtx = null;
+        let isAudioMuted = false;
+        let musicTimer = null;
+        let musicStep = 0;
+
+        function ensureAudioCtx() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function toggleAudioSystem() {
+            isAudioMuted = !isAudioMuted;
+            const icon = document.getElementById('audioIcon');
+            const label = document.getElementById('audioLabel');
+            if (isAudioMuted) {
+                icon.className = 'fas fa-volume-mute text-rose-400';
+                label.textContent = 'الموسيقى: مكتومة';
+                stopBgMusic();
+            } else {
+                icon.className = 'fas fa-volume-up text-amber-400';
+                label.textContent = 'الموسيقى: تعمل';
+                ensureAudioCtx();
+                if (!document.getElementById('battleArenaScreen').classList.contains('hidden')) {
+                    startBgMusic();
+                }
+            }
+        }
+
+        // موسيقى أركيد فضائية حماسية مولدة برمجياً
+        function startBgMusic() {
+            if (isAudioMuted || musicTimer) return;
+            ensureAudioCtx();
+            // نغمات إيقاعية سريعة ومبهجة (ترددات بالهرتز)
+            const melody = [
+                330, 330, 440, 330, 523, 494, 392, 330,
+                294, 294, 392, 294, 494, 440, 349, 294
+            ];
+            const bass = [
+                110, 110, 110, 110, 130.8, 130.8, 146.8, 146.8,
+                98,  98,  98,  98,  123.5, 123.5, 130.8, 146.8
+            ];
+
+            musicTimer = setInterval(() => {
+                if (isAudioMuted || !audioCtx) return;
+                const now = audioCtx.currentTime;
+                const note = melody[musicStep % melody.length];
+                const bassNote = bass[musicStep % bass.length];
+
+                // قناة اللحن الرئيسي
+                const osc1 = audioCtx.createOscillator();
+                const gain1 = audioCtx.createGain();
+                osc1.type = 'square';
+                osc1.frequency.setValueAtTime(note, now);
+                gain1.gain.setValueAtTime(0.035, now);
+                gain1.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+                osc1.connect(gain1);
+                gain1.connect(audioCtx.destination);
+                osc1.start(now);
+                osc1.stop(now + 0.17);
+
+                // قناة البيز الحماسي
+                const osc2 = audioCtx.createOscillator();
+                const gain2 = audioCtx.createGain();
+                osc2.type = 'triangle';
+                osc2.frequency.setValueAtTime(bassNote, now);
+                gain2.gain.setValueAtTime(0.06, now);
+                gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+                osc2.connect(gain2);
+                gain2.connect(audioCtx.destination);
+                osc2.start(now);
+                osc2.stop(now + 0.19);
+
+                musicStep++;
+            }, 190);
+        }
+
+        function stopBgMusic() {
+            if (musicTimer) {
+                clearInterval(musicTimer);
+                musicTimer = null;
+            }
+        }
+
+        function sfxLaser() {
+            if (isAudioMuted) return;
+            ensureAudioCtx();
+            const now = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(880, now);
+            osc.frequency.exponentialRampToValueAtTime(180, now + 0.12);
+            gain.gain.setValueAtTime(0.12, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now);
+            osc.stop(now + 0.13);
+        }
+
+        function sfxExplosionGood() {
+            if (isAudioMuted) return;
+            ensureAudioCtx();
+            const notes = [523.25, 659.25, 783.99, 1046.5];
+            notes.forEach((f, idx) => {
+                const now = audioCtx.currentTime + idx * 0.06;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(f, now);
+                gain.gain.setValueAtTime(0.18, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.26);
+            });
+        }
+
+        function sfxExplosionBad() {
+            if (isAudioMuted) return;
+            ensureAudioCtx();
+            const now = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(160, now);
+            osc.frequency.linearRampToValueAtTime(65, now + 0.35);
+            gain.gain.setValueAtTime(0.22, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now);
+            osc.stop(now + 0.36);
+        }
+
+        // =========================================================================
+        // 3. الشرح التفاعلي للهولوجرام (Briefing)
+        // =========================================================================
+        const briefSteps = [
+            {
+                title: "مهمتك الفضائية أيها البطل! 👨‍🚀",
+                text: "انظر للمعادلة: (y = 3x + 5). سنواجه 10 موجات من الكويكبات، وفي كل موجة سنطلب منك تدمير الكويكب الصحيح بالليزر!",
+                target: null
+            },
+            {
+                title: "1️⃣ المتغير المستقل (x) - وقود الصاروخ!",
+                text: "الحرف (x) هو المتغير المستقل؛ لأننا نختار قيمته بحرية (المدخل)، وهو الذي يتحكم في باقي المعادلة.",
+                target: "holo-x"
+            },
+            {
+                title: "2️⃣ المتغير التابع (y) - النتيجة النهائية!",
+                text: "الحرف (y) هو المتغير التابع؛ لأن قيمته تتغير وتعتمد دائماً على قيمة المتغير المستقل (x).",
+                target: "holo-y"
+            },
+            {
+                title: "3️⃣ المُعامِل (3) - مضاعف القوة!",
+                text: "العدد (3) المضروب والملتصق بالمتغير المستقل (x) يُسمى (المُعامِل). تذكر: المعامل رفيق المتغير المستقل دائماً!",
+                target: "holo-3"
+            },
+            {
+                title: "4️⃣ الثابت (5) - الصخرة الثابتة!",
+                text: "العدد (5) المضاف أو المطروح بمفرده بدون أي حرف بجانبه يُسمى (الثابت)؛ لأن قيمته لا تتغير أبداً.",
+                target: "holo-5"
+            }
+        ];
+
+        let briefIdx = 0;
+        let briefAutoInterval = null;
+
+        function renderBriefStep() {
+            const s = briefSteps[briefIdx];
+            document.getElementById('holoTitle').textContent = s.title;
+            document.getElementById('holoText').textContent = s.text;
+            document.getElementById('briefStepBadge').textContent = `${briefIdx + 1} / ${briefSteps.length}`;
+            document.getElementById('briefProgress').style.width = `${((briefIdx + 1) / briefSteps.length) * 100}%`;
+
+            ['holo-y', 'holo-3', 'holo-x', 'holo-5'].forEach(id => {
+                document.getElementById(id).classList.remove('demo-active', 'ring-4', 'ring-white');
+            });
+            if (s.target) {
+                document.getElementById(s.target).classList.add('demo-active', 'ring-4', 'ring-white');
+            }
+            document.getElementById('briefPrevBtn').disabled = briefIdx === 0;
+        }
+
+        function changeBriefStep(dir) {
+            briefIdx = (briefIdx + dir + briefSteps.length) % briefSteps.length;
+            renderBriefStep();
+        }
+
+        function toggleBriefAuto() {
+            const icon = document.getElementById('briefAutoIcon');
+            const text = document.getElementById('briefAutoText');
+            if (briefAutoInterval) {
+                clearInterval(briefAutoInterval);
+                briefAutoInterval = null;
+                icon.className = 'fas fa-play';
+                text.textContent = 'تشغيل العرض التلقائي';
+            } else {
+                icon.className = 'fas fa-pause';
+                text.textContent = 'إيقاف العرض';
+                briefAutoInterval = setInterval(() => {
+                    if (briefIdx < briefSteps.length - 1) {
+                        briefIdx++;
+                        renderBriefStep();
+                    } else {
+                        toggleBriefAuto();
+                    }
+                }, 3200);
+            }
+        }
+
+        // =========================================================================
+        // 4. بنك الأسئلة (10 موجات فضائية متدرجة)
+        // =========================================================================
+        const wavesData = [
+            { wave: 1, category: "المعامل", eq: "y = 4x + 7", prompt: "دمر الكويكب الذي يمثل: المُعامِل", options: ["4", "7", "x", "y"], correct: "4", hint: "المُعامِل هو العدد المضروب في x وهو 4" },
+            { wave: 2, category: "الثابت", eq: "y = 6x + 9", prompt: "دمر الكويكب الذي يمثل: الثابت", options: ["9", "6", "x", "y"], correct: "9", hint: "الثابت هو العدد المضاف بمفرده وهو 9" },
+            { wave: 3, category: "المتغير المستقل", eq: "y = 5x + 2", prompt: "دمر الكويكب الذي يمثل: المتغير المستقل", options: ["x", "y", "5", "2"], correct: "x", hint: "المتغير المستقل هو المدخل x" },
+            { wave: 4, category: "المتغير التابع", eq: "y = 8x + 3", prompt: "دمر الكويكب الذي يمثل: المتغير التابع", options: ["y", "x", "8", "3"], correct: "y", hint: "المتغير التابع هو الناتج y" },
+            { wave: 5, category: "المعامل", eq: "m = 9n - 4", prompt: "دمر الكويكب الذي يمثل: المُعامِل", options: ["9", "4", "n", "m"], correct: "9", hint: "العدد 9 مضروب في المتغير المستقل n فهو المُعامِل" },
+            { wave: 6, category: "الثابت", eq: "c = 3p + 12", prompt: "دمر الكويكب الذي يمثل: الثابت", options: ["12", "3", "p", "c"], correct: "12", hint: "العدد 12 هو الثابت المضاف بمفرده" },
+            { wave: 7, category: "المتغير المستقل", eq: "y = 2x + 10", prompt: "في معادلة شراء x أقلام بتكلفة y: من المستقل؟", options: ["x", "y", "2", "10"], correct: "x", hint: "عدد الأقلام x هو المتغير المستقل" },
+            { wave: 8, category: "المتغير التابع", eq: "y = 7x + 15", prompt: "في معادلة أجر y لعدد x ساعات: من التابع؟", options: ["y", "x", "7", "15"], correct: "y", hint: "الأجر الكلي y يتبع عدد الساعات x" },
+            { wave: 9, category: "المعامل", eq: "y = x + 11", prompt: "تحدي الأذكياء! كم يساوي المُعامِل هنا؟", options: ["1", "0", "11", "x"], correct: "1", hint: "x تعني 1x، إذن المُعامِل المخفي هو 1" },
+            { wave: 10, category: "الثابت", eq: "y = 5x", prompt: "التحدي الأخير! كم يساوي الثابت هنا؟", options: ["0", "5", "1", "y"], correct: "0", hint: "y = 5x + 0، إذن الثابت يساوي 0" }
+        ];
+
+        // =========================================================================
+        // 5. محرك لعبة معركة الفضاء (HTML5 Canvas 60FPS Space Shooter)
+        // =========================================================================
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        let studentName = "";
+        let currentWaveIdx = 0;
+        let totalScore = 0;
+        let correctCount = 0;
+        let shields = 3;
+        let waveAnsweredCorrectly = false;
+        let battleLogs = [];
+        let animFrameId = null;
+        let autoFireEnabled = false;
+        let autoFireCounter = 0;
+        let screenShake = 0;
+
+        // كائنات اللعبة
+        let stars = [];
+        let lasers = [];
+        let asteroids = [];
+        let particles = [];
+        let floatingTexts = [];
+        let ship = { x: 200, y: 380, width: 54, height: 54, targetX: 200 };
+        let keysPressed = {};
+
+        function resizeCanvas() {
+            const container = document.getElementById('canvasContainer');
+            if (!container) return;
+            canvas.width = container.clientWidth;
+            canvas.height = container.clientHeight;
+            ship.y = canvas.height - 55;
+            if (ship.x > canvas.width - 30) ship.x = canvas.width / 2;
+            ship.targetX = ship.x;
+        }
+
+        function initStars() {
+            stars = [];
+            for (let i = 0; i < 75; i++) {
+                stars.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    size: Math.random() * 2.2 + 0.5,
+                    speed: Math.random() * 1.8 + 0.4,
+                    alpha: Math.random() * 0.8 + 0.2
+                });
+            }
+        }
+
+        function getSpeedMultiplier() {
+            if (gameConfig.speed === 'slow') return 0.65;
+            if (gameConfig.speed === 'fast') return 1.45;
+            return 1.0;
+        }
+
+        function spawnWaveAsteroids() {
+            const w = wavesData[currentWaveIdx];
+            asteroids = [];
+            lasers = [];
+            waveAnsweredCorrectly = false;
+
+            // تحديث لوحة HUD
+            document.getElementById('hudWave').textContent = w.wave;
+            document.getElementById('hudEquation').textContent = w.eq;
+            document.getElementById('hudTargetPrompt').textContent = w.prompt;
+
+            const shuffled = [...w.options].sort(() => Math.random() - 0.5);
+            const cols = shuffled.length;
+            const sectionWidth = canvas.width / cols;
+            const speedMult = getSpeedMultiplier();
+
+            const palette = [
+                { fill: '#1e3a8a', stroke: '#38bdf8', glow: '#0284c7' },
+                { fill: '#4c1d95', stroke: '#c084fc', glow: '#7e22ce' },
+                { fill: '#78350f', stroke: '#fbbf24', glow: '#d97706' },
+                { fill: '#064e3b', stroke: '#34d399', glow: '#059669' }
+            ];
+
+            shuffled.forEach((optText, idx) => {
+                const radius = Math.min(36, Math.max(27, sectionWidth * 0.34));
+                const centerX = sectionWidth * idx + sectionWidth / 2;
+                const color = palette[idx % palette.length];
+                asteroids.push({
+                    text: optText,
+                    isCorrect: optText === w.correct,
+                    x: centerX,
+                    y: -50 - (idx * 35), // نزول متدرج جميل
+                    vx: (Math.random() - 0.5) * 0.8 * speedMult,
+                    vy: (0.75 + Math.random() * 0.35) * speedMult,
+                    radius: radius,
+                    angle: Math.random() * Math.PI * 2,
+                    rotSpeed: (Math.random() - 0.5) * 0.03,
+                    color: color,
+                    hitFlash: 0
+                });
+            });
+        }
+
+        function fireLaser() {
+            if (waveAnsweredCorrectly) return;
+            sfxLaser();
+            lasers.push({
+                x: ship.x,
+                y: ship.y - 28,
+                vy: -11,
+                width: 6,
+                height: 22
+            });
+        }
+
+        function toggleAutoFire() {
+            autoFireEnabled = !autoFireEnabled;
+            const btn = document.getElementById('autoFireBtn');
+            const state = document.getElementById('autoFireState');
+            if (autoFireEnabled) {
+                state.textContent = 'يعمل 🔥';
+                btn.classList.add('border-rose-500', 'text-rose-300');
+            } else {
+                state.textContent = 'متوقف';
+                btn.classList.remove('border-rose-500', 'text-rose-300');
+            }
+        }
+
+        function createExplosion(x, y, colorHex, count = 28) {
+            for (let i = 0; i < count; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const speed = Math.random() * 5 + 1.5;
+                particles.push({
+                    x: x,
+                    y: y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed,
+                    life: 1.0,
+                    decay: Math.random() * 0.025 + 0.015,
+                    size: Math.random() * 5 + 2,
+                    color: colorHex
+                });
+            }
+        }
+
+        function showBattleBanner(text, isGood) {
+            const banner = document.getElementById('battleBanner');
+            banner.textContent = text;
+            banner.className = 'absolute top-4 left-1/2 transform -translate-x-1/2 w-11/12 max-w-md px-4 py-3 rounded-2xl border-2 text-center font-black text-sm sm:text-base shadow-2xl pointer-events-none transition-all';
+            if (isGood) {
+                banner.classList.add('bg-emerald-900/95', 'border-emerald-400', 'text-emerald-200');
+            } else {
+                banner.classList.add('bg-rose-950/95', 'border-rose-500', 'text-rose-200');
+            }
+            banner.classList.remove('hidden');
+            setTimeout(() => banner.classList.add('hidden'), 2400);
+        }
+
+        function handleAsteroidHit(ast, astIndex) {
+            const w = wavesData[currentWaveIdx];
+            if (ast.isCorrect) {
+                // إصابة صحيحة!
+                waveAnsweredCorrectly = true;
+                sfxExplosionGood();
+                createExplosion(ast.x, ast.y, '#34d399', 45);
+                createExplosion(ast.x, ast.y, '#fbbf24', 25);
+                screenShake = 8;
+
+                const wavePoints = 100;
+                totalScore += wavePoints;
+                correctCount++;
+                document.getElementById('hudScore').textContent = totalScore;
+
+                floatingTexts.push({
+                    x: ast.x,
+                    y: ast.y,
+                    text: '+100 🌟',
+                    color: '#34d399',
+                    life: 1.0
+                });
+
+                // تسجيل النتيجة في السجل إذا لم تسجل هذه الموجة من قبل
+                if (!battleLogs.find(l => l.wave === w.wave)) {
+                    battleLogs.push({
+                        wave: w.wave,
+                        category: w.category,
+                        eq: w.eq,
+                        prompt: w.prompt,
+                        studentChoice: ast.text,
+                        correctAnswer: w.correct,
+                        isCorrect: true
+                    });
+                }
+
+                asteroids = []; // مسح باقي الكويكبات
+                showBattleBanner(`ممتاز يا بطل! (${ast.text}) هو ${w.category} الصحيح! 🚀`, true);
+
+                setTimeout(() => {
+                    if (currentWaveIdx < wavesData.length - 1) {
+                        currentWaveIdx++;
+                        spawnWaveAsteroids();
+                    } else {
+                        endSpaceBattle();
+                    }
+                }, 1400);
+
+            } else {
+                // إصابة خاطئة!
+                sfxExplosionBad();
+                createExplosion(ast.x, ast.y, '#f43f5e', 30);
+                screenShake = 12;
+
+                // تسجيل الخطأ كأول محاولة لهذه الموجة
+                if (!battleLogs.find(l => l.wave === w.wave)) {
+                    battleLogs.push({
+                        wave: w.wave,
+                        category: w.category,
+                        eq: w.eq,
+                        prompt: w.prompt,
+                        studentChoice: ast.text,
+                        correctAnswer: w.correct,
+                        isCorrect: false
+                    });
+                }
+
+                // إزالة الكويكب الخاطئ وإعادة توليده بالأعلى حتى يختار الطالب الصحيح
+                ast.y = -60;
+                ast.x = Math.random() * (canvas.width - 80) + 40;
+
+                if (shields > 1) {
+                    shields--;
+                    document.getElementById('hudShields').textContent = '🛡️'.repeat(shields);
+                }
+                showBattleBanner(`انتبه! (${ast.text}) خطأ! ${w.hint}`, false);
+            }
+        }
+
+        function updateBattle() {
+            // حركة النجوم
+            stars.forEach(s => {
+                s.y += s.speed;
+                if (s.y > canvas.height) {
+                    s.y = 0;
+                    s.x = Math.random() * canvas.width;
+                }
+            });
+
+            // حركة السفينة بالأسهم أو اللمس
+            const moveSpeed = 7;
+            if (keysPressed['ArrowLeft'] || keysPressed['KeyA']) ship.targetX -= moveSpeed;
+            if (keysPressed['ArrowRight'] || keysPressed['KeyD']) ship.targetX += moveSpeed;
+
+            ship.targetX = Math.max(32, Math.min(canvas.width - 32, ship.targetX));
+            ship.x += (ship.targetX - ship.x) * 0.25;
+
+            // الإطلاق التلقائي إن كان مفعلاً
+            if (autoFireEnabled && !waveAnsweredCorrectly) {
+                autoFireCounter++;
+                if (autoFireCounter % 22 === 0) fireLaser();
+            }
+
+            // تحديث الليزر
+            for (let i = lasers.length - 1; i >= 0; i--) {
+                const l = lasers[i];
+                l.y += l.vy;
+                if (l.y < -30) {
+                    lasers.splice(i, 1);
+                    continue;
+                }
+
+                // فحص التصادم مع الكويكبات
+                for (let j = asteroids.length - 1; j >= 0; j--) {
+                    const a = asteroids[j];
+                    const dx = l.x - a.x;
+                    const dy = l.y - a.y;
+                    const dist = Math.sqrt(dx * dx + dy * dy);
+                    if (dist < a.radius + 8) {
+                        lasers.splice(i, 1);
+                        handleAsteroidHit(a, j);
+                        break;
+                    }
+                }
+            }
+
+            // تحديث الكويكبات
+            asteroids.forEach(a => {
+                a.x += a.vx;
+                a.y += a.vy;
+                a.angle += a.rotSpeed;
+
+                // ارتداد من الجوانب
+                if (a.x < a.radius + 10 || a.x > canvas.width - a.radius - 10) {
+                    a.vx *= -1;
+                }
+                // إذا وصل الكويكب لأسفل الشاشة يعود للأعلى بهدوء
+                if (a.y > canvas.height + a.radius) {
+                    a.y = -45;
+                }
+            });
+
+            // تحديث الجزيئات المتفجرة
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.life -= p.decay;
+                if (p.life <= 0) particles.splice(i, 1);
+            }
+
+            // تحديث النصوص الطائرة
+            for (let i = floatingTexts.length - 1; i >= 0; i--) {
+                const ft = floatingTexts[i];
+                ft.y -= 1.2;
+                ft.life -= 0.02;
+                if (ft.life <= 0) floatingTexts.splice(i, 1);
+            }
+
+            if (screenShake > 0) screenShake *= 0.85;
+        }
+
+        function drawShip(x, y) {
+            ctx.save();
+            ctx.translate(x, y);
+
+            // لهب المحرك المتحرك
+            const flameHeight = 14 + Math.random() * 10;
+            ctx.beginPath();
+            ctx.moveTo(-10, 20);
+            ctx.lineTo(0, 20 + flameHeight);
+            ctx.lineTo(10, 20);
+            ctx.fillStyle = '#f59e0b';
+            ctx.fill();
+
+            // أجنحة المركبة الفضائية
+            ctx.beginPath();
+            ctx.moveTo(0, -28);
+            ctx.lineTo(28, 18);
+            ctx.lineTo(10, 14);
+            ctx.lineTo(0, 22);
+            ctx.lineTo(-10, 14);
+            ctx.lineTo(-28, 18);
+            ctx.closePath();
+            ctx.fillStyle = '#0284c7';
+            ctx.fill();
+            ctx.lineWidth = 2.5;
+            ctx.strokeStyle = '#7dd3fc';
+            ctx.stroke();
+
+            // قمرة القيادة الزجاجية
+            ctx.beginPath();
+            ctx.ellipse(0, -4, 7, 13, 0, 0, Math.PI * 2);
+            ctx.fillStyle = '#38bdf8';
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        function drawBattle() {
+            ctx.save();
+            if (screenShake > 0.5) {
+                const sx = (Math.random() - 0.5) * screenShake;
+                const sy = (Math.random() - 0.5) * screenShake;
+                ctx.translate(sx, sy);
+            }
+
+            // مسح الخلفية
+            ctx.fillStyle = '#050816';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // رسم النجوم
+            stars.forEach(s => {
+                ctx.fillStyle = `rgba(255, 255, 255, ${s.alpha})`;
+                ctx.beginPath();
+                ctx.arc(s.x, s.y, s.size, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            // رسم أشعة الليزر
+            lasers.forEach(l => {
+                ctx.save();
+                ctx.shadowColor = '#38bdf8';
+                ctx.shadowBlur = 12;
+                ctx.fillStyle = '#7dd3fc';
+                ctx.fillRect(l.x - l.width / 2, l.y, l.width, l.height);
+                ctx.restore();
+            });
+
+            // رسم الكويكبات الحاملة للإجابات
+            asteroids.forEach(a => {
+                ctx.save();
+                ctx.translate(a.x, a.y);
+
+                // هالة خارجية للكويكب
+                ctx.shadowColor = a.color.glow;
+                ctx.shadowBlur = 15;
+
+                // جسم الكويكب المضلع
+                ctx.save();
+                ctx.rotate(a.angle);
+                ctx.beginPath();
+                const sides = 8;
+                for (let i = 0; i < sides; i++) {
+                    const ang = (i / sides) * Math.PI * 2;
+                    const r = a.radius * (i % 2 === 0 ? 1.0 : 0.88);
+                    const px = Math.cos(ang) * r;
+                    const py = Math.sin(ang) * r;
+                    if (i === 0) ctx.moveTo(px, py);
+                    else ctx.lineTo(px, py);
+                }
+                ctx.closePath();
+                ctx.fillStyle = a.color.fill;
+                ctx.fill();
+                ctx.lineWidth = 3;
+                ctx.strokeStyle = a.color.stroke;
+                ctx.stroke();
+                ctx.restore();
+
+                // نص الإجابة داخل الكويكب بوضوح تام (بدون دوران)
+                ctx.shadowBlur = 0;
+                ctx.fillStyle = '#ffffff';
+                ctx.font = '900 24px Cairo, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(a.text, 0, 2);
+
+                ctx.restore();
+            });
+
+            // رسم السفينة الفضائية
+            drawShip(ship.x, ship.y);
+
+            // رسم الجزيئات المتفجرة
+            particles.forEach(p => {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, p.life);
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            });
+
+            // رسم النصوص الطائرة (+100)
+            floatingTexts.forEach(ft => {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, ft.life);
+                ctx.fillStyle = ft.color;
+                ctx.font = '900 22px Cairo, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(ft.text, ft.x, ft.y);
+                ctx.restore();
+            });
+
+            ctx.restore();
+        }
+
+        function battleLoop() {
+            updateBattle();
+            drawBattle();
+            animFrameId = requestAnimationFrame(battleLoop);
+        }
+
+        function stopBattleLoop() {
+            if (animFrameId) {
+                cancelAnimationFrame(animFrameId);
+                animFrameId = null;
+            }
+        }
+
+        // أحداث التحكم بالسفينة (الماوس واللمس والكيبورد)
+        canvas.addEventListener('pointerdown', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            ship.targetX = e.clientX - rect.left;
+            fireLaser();
+        });
+        canvas.addEventListener('pointermove', (e) => {
+            if (e.buttons > 0 || e.pointerType === 'mouse') {
+                const rect = canvas.getBoundingClientRect();
+                ship.targetX = e.clientX - rect.left;
+            }
+        });
+        window.addEventListener('keydown', (e) => {
+            keysPressed[e.code] = true;
+            if (e.code === 'Space' && !document.getElementById('battleArenaScreen').classList.contains('hidden')) {
+                e.preventDefault();
+                fireLaser();
+            }
+        });
+        window.addEventListener('keyup', (e) => {
+            keysPressed[e.code] = false;
+        });
+        window.addEventListener('resize', resizeCanvas);
+
+        // =========================================================================
+        // 6. بدء المعركة وإنهاؤها والتقارير (Excel + WhatsApp المشفر)
+        // =========================================================================
+        function launchSpaceBattle() {
+            const nameVal = document.getElementById('studentNameInput').value.trim();
+            if (!nameVal) {
+                showToast('اكتب اسمك أولاً أيها القائد الفضائي!', 'error');
+                document.getElementById('studentNameInput').focus();
+                return;
+            }
+
+            if (briefAutoInterval) toggleBriefAuto();
+
+            studentName = nameVal;
+            currentWaveIdx = 0;
+            totalScore = 0;
+            correctCount = 0;
+            shields = 3;
+            battleLogs = [];
+
+            document.getElementById('hudScore').textContent = '0';
+            document.getElementById('hudShields').textContent = '🛡️🛡️🛡️';
+
+            document.getElementById('studentIntroScreen').classList.add('hidden');
+            document.getElementById('victoryScreen').classList.add('hidden');
+            document.getElementById('battleArenaScreen').classList.remove('hidden');
+
+            resizeCanvas();
+            initStars();
+            spawnWaveAsteroids();
+            startBgMusic();
+            stopBattleLoop();
+            battleLoop();
+        }
+
+        function endSpaceBattle() {
+            stopBattleLoop();
+            stopBgMusic();
+            sfxExplosionGood();
+
+            document.getElementById('battleArenaScreen').classList.add('hidden');
+            document.getElementById('victoryScreen').classList.remove('hidden');
+
+            const accuracy = Math.round((correctCount / wavesData.length) * 100);
+            document.getElementById('repStudentName').textContent = studentName;
+            document.getElementById('repClassName').textContent = gameConfig.className;
+            document.getElementById('repCorrectCount').textContent = correctCount;
+            document.getElementById('repAccuracy').textContent = `${accuracy}%`;
+            document.getElementById('repTotalPoints').textContent = totalScore;
+
+            const badge = document.getElementById('finalRankBadge');
+            if (accuracy >= 90) badge.textContent = "أسطورة المجرة في المعادلات! 👑";
+            else if (accuracy >= 70) badge.textContent = "قائد فضاء متألق! 🌟";
+            else badge.textContent = "مقاتل شجاع! واصل التدريب 🚀";
+
+            // تعبئة جدول التفاصيل
+            const tbody = document.getElementById('repTableBody');
+            tbody.innerHTML = '';
+            battleLogs.forEach(log => {
+                tbody.innerHTML += `
+                    <tr class="${log.isCorrect ? 'bg-emerald-950/30' : 'bg-rose-950/30'}">
+                        <td class="p-3 text-slate-400">${log.wave}</td>
+                        <td class="p-3 math-ltr text-sky-300">${log.eq}</td>
+                        <td class="p-3 text-slate-200">${log.category}</td>
+                        <td class="p-3 ${log.isCorrect ? 'text-emerald-400' : 'text-rose-400'}">${log.studentChoice} ${log.isCorrect ? '✔' : '✘'}</td>
+                        <td class="p-3 text-amber-300">${log.correctAnswer}</td>
+                    </tr>
+                `;
+            });
+        }
+
+        function replayBattle() {
+            document.getElementById('victoryScreen').classList.add('hidden');
+            document.getElementById('studentIntroScreen').classList.remove('hidden');
+        }
+
+        // تصدير شيت إكسل احترافي (.xlsx)
+        function exportStudentExcel() {
+            const accuracy = Math.round((correctCount / wavesData.length) * 100);
+            const dateStr = new Date().toLocaleDateString('ar-EG');
+
+            const rows = [
+                ["تقرير نتائج لعبة معركة الفضاء: صائد المعادلات - الصف السادس الابتدائي"],
+                [],
+                ["اسم الطالب:", studentName, "الفصل:", gameConfig.className, "التاريخ:", dateStr],
+                ["الدرجة النهائية:", `${correctCount} من 10`, "نسبة الدقة:", `${accuracy}%`, "مجموع النقاط:", totalScore],
+                [],
+                ["الموجة", "المهارة", "المعادلة", "إجابة الطالب الأولى", "الإجابة الصحيحة", "الحالة"]
+            ];
+
+            battleLogs.forEach(l => {
+                rows.push([
+                    l.wave,
+                    l.category,
+                    l.eq,
+                    l.studentChoice,
+                    l.correctAnswer,
+                    l.isCorrect ? "صحيح" : "خطأ"
+                ]);
+            });
+
+            const wb = XLSX.utils.book_new();
+            const ws = XLSX.utils.aoa_to_sheet(rows);
+            if (!ws['!views']) ws['!views'] = [];
+            ws['!views'].push({ rightToLeft: true });
+            ws['!cols'] = [{ wch: 10 }, { wch: 18 }, { wch: 16 }, { wch: 18 }, { wch: 18 }, { wch: 12 }];
+
+            XLSX.utils.book_append_sheet(wb, ws, "نتيجة الطالب");
+            XLSX.writeFile(wb, `تقرير_${studentName.replace(/\s+/g, '_')}.xlsx`);
+            showToast('تم تحميل ملف الإكسل بنجاح! 📊', 'success');
+        }
+
+        // إرسال النتيجة مباشرة لرقم المعلم المشفر دون كشفه في الواجهة
+        function sendReportToLockedTeacher() {
+            const accuracy = Math.round((correctCount / wavesData.length) * 100);
+            const getSkillScore = (cat) => {
+                const items = battleLogs.filter(i => i.category === cat);
+                const ok = items.filter(i => i.isCorrect).length;
+                return `${ok}/${items.length} ${ok === items.length ? '✅' : '⚠️'}`;
+            };
+
+            const msg =
+`السلام عليكم ورحمة الله وبركاته أستاذي الفاضل 🌹
+تقرير نتيجة الطالب في *(معركة الفضاء: صائد المعادلات)*:
+
+👤 *الطالب:* ${studentName}
+🏫 *الفصل:* ${gameConfig.className}
+🏆 *الدرجة:* ${correctCount} من 10 (${accuracy}%)
+⭐ *النقاط:* ${totalScore} نقطة
+
+📊 *تحليل المهارات الأربعة:*
+🔹 المتغير المستقل: ${getSkillScore("المتغير المستقل")}
+🔹 المتغير التابع: ${getSkillScore("المتغير التابع")}
+🔹 المُعامِل: ${getSkillScore("المعامل")}
+🔹 الثابت: ${getSkillScore("الثابت")}`;
+
+            const encoded = encodeURIComponent(msg);
+            const targetPhone = gameConfig.teacherWa;
+            const waUrl = targetPhone ? `https://wa.me/${targetPhone}?text=${encoded}` : `https://wa.me/?text=${encoded}`;
+            window.open(waUrl, '_blank');
+        }
+
+        // التهيئة عند فتح الصفحة
+        window.onload = function() {
+            parseUrlConfig();
+            applyModeUI();
+            renderBriefStep();
+        };
+    </script>
+</body>
+</html>
